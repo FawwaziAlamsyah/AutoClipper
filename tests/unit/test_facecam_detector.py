@@ -93,3 +93,47 @@ def test_get_facecam_crop_filter_with_face_center():
     assert "w=iw*0.2400:h=ih*0.3040" in filt
     assert "x=iw*0.7000:y=ih*0.6280" in filt
 
+
+def test_get_facecam_crop_filter_mid_right_and_mid_left_presets():
+    """Verify mid_right and mid_left fallback presets position vertically in middle."""
+    service = FacecamDetectorService()
+    mr = service.get_facecam_crop_filter("mid_right")
+    ml = service.get_facecam_crop_filter("mid_left")
+    assert "x=iw-iw*0.31" in mr
+    assert "y=ih*0.31" in mr
+    assert "x=0" in ml
+    assert "y=ih*0.31" in ml
+
+
+def test_get_facecam_crop_filter_centers_on_face_at_default_zoom():
+    """Face at mid-right (like video #5471) should shift crop UP to center on face, not stay locked to bottom corner."""
+    service = FacecamDetectorService()
+    filt = service.get_facecam_crop_filter(
+        "mid_right",
+        zoom_scale=1.0,
+        face_center=(0.904, 0.625),
+        face_bbox=(0.08, 0.16),
+        frame_aspect=16.0 / 9.0,
+    )
+    # h_base = 0.16 * 2.15 = 0.3440 -> w_base = 0.344 * 1.35 / (16/9) = 0.2612
+    # y_target = (0.625 + 0.12*0.16) - 0.344/2 = 0.6442 - 0.1720 = 0.4722 (well above old 0.61!)
+    assert "x=iw*0.7388" in filt  # clamped at 1.0 - 0.2612
+    assert "y=ih*0.4722" in filt
+    assert "1080:800" in filt
+
+
+def test_get_facecam_crop_filter_mid_right_center_y_050():
+    """Face right at middle-right (y=0.50) gets centered cleanly around y=0.50."""
+    service = FacecamDetectorService()
+    filt = service.get_facecam_crop_filter(
+        "mid_right",
+        zoom_scale=1.0,
+        face_center=(0.88, 0.50),
+        face_bbox=(0.07, 0.14),
+        frame_aspect=16.0 / 9.0,
+    )
+    # h_base = 0.14 * 2.15 = 0.3010 -> y_target = (0.50 + 0.0168) - 0.1505 = 0.3663
+    assert "y=ih*0.3663" in filt
+    assert "1080:800" in filt
+
+

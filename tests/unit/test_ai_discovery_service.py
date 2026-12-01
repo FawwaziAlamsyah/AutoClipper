@@ -107,3 +107,52 @@ def test_create_job_with_content_brief():
     assert mock_job.ai_scan_visual is True
     assert mock_job.ai_content_brief == "Wajib ada promo ShopeePay Games dan facecam streamer."
 
+
+def test_validate_pullback_on_jumpscare_audio_spike():
+    """Test start_time ditarik mundur otomatis jika ada jumpscare spike tepat sebelum dialog dimulai."""
+    mock_db = MagicMock()
+    service = AIDiscoveryService(mock_db)
+
+    video = MagicMock(id=2, duration_seconds=300.0)
+    job = MagicMock(id=20, category_id=None, ai_category_text="Gaming Horor")
+
+    # Segment dialog dimulai di detik 50.0 ("kaget gue...")
+    seg = MagicMock(id=1, start_time=50.0, end_time=65.0, text="Kaget gue anjir!")
+    segments = [seg]
+
+    # Lonjakan audio teriakan terjadi di detik 42.0 (+24dB)
+    audio_spikes = [{"time": 42.0, "spike_db": 24.0}]
+    scene_cuts = []
+
+    curation_result = {
+        "category_interpretation": "Horror",
+        "candidates": [
+            {
+                "start_seg": 1,
+                "end_seg": 1,
+                "title": "Jumpscare Mengagetkan",
+                "archetype": "clutch_action",
+                "why_viral": "Jumpscare horor",
+                "confidence": 9.0,
+            }
+        ],
+    }
+
+    service.candidate_repo.add = MagicMock(side_effect=lambda c: c)
+
+    candidates = service._validate_and_persist_candidates(
+        video=video,
+        job=job,
+        curation_result=curation_result,
+        segments=segments,
+        scene_cuts=scene_cuts,
+        audio_spikes=audio_spikes,
+    )
+
+    assert len(candidates) == 1
+    c = candidates[0]
+    # start_time ditarik mundur ke detik 36.0 (42.0 - 6.0) mencakup suspense dan penampakan sebelum teriak
+    assert c.start_time <= 36.0
+    assert c.end_time >= 65.0
+
+

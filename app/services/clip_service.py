@@ -538,18 +538,30 @@ class ClipService:
             if norm_layout == "stacked_split":
                 # Stacked Split: Facecam (Top) + Gameplay (Bottom)
                 facecam_pos = facecam_position
+                face_center = None
+                face_bbox = None
+                frame_aspect = 16.0 / 9.0
                 if facecam_pos == "auto":
                     try:
                         from app.services.facecam_detector_service import FacecamDetectorService
                         det = FacecamDetectorService().detect_facecam_position(input_path, start, end)
                         detected = det.get("position", "bottom_right")
                         facecam_pos = detected if detected != "none" else "bottom_right"
+                        if detected != "none":
+                            face_center = det.get("center")
+                            face_bbox = det.get("face_bbox")
+                            frame_aspect = det.get("frame_aspect", 16.0 / 9.0)
                     except Exception as e:
                         logger.warning("Facecam detection failed, fallback to bottom_right: %s", e)
                         facecam_pos = "bottom_right"
 
                 from app.services.facecam_detector_service import FacecamDetectorService
-                vface_filter = FacecamDetectorService.get_facecam_crop_filter(facecam_pos)
+                vface_filter = FacecamDetectorService.get_facecam_crop_filter(
+                    facecam_pos,
+                    face_center=face_center,
+                    face_bbox=face_bbox,
+                    frame_aspect=frame_aspect,
+                )
 
                 fc = (
                     "[0:v]split=2[vface][vgame];"

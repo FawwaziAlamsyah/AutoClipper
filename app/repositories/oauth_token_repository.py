@@ -60,3 +60,17 @@ class OAuthTokenRepository:
             .order_by(OAuthTokenModel.platform, OAuthTokenModel.account_id)
             .all()
         )
+
+    def get_by_platform(self, platform: str) -> list[OAuthTokenModel]:
+        """Ambil seluruh record token untuk platform tertentu."""
+        return (
+            self.db.query(OAuthTokenModel)
+            .filter(OAuthTokenModel.platform == platform)
+            .order_by(OAuthTokenModel.id.desc())
+            .all()
+        )
+
+    def delete(self, record: OAuthTokenModel) -> None:
+        """Hapus satu record token dari database."""
+        self.db.delete(record)
+        self.db.commit()

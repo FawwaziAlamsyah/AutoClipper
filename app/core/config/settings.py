@@ -178,6 +178,14 @@ class Settings(BaseSettings):
     IG_FIT_PRESET: str = "veryfast"
     IG_FIT_TIMEOUT_SECONDS: int = 900
 
+    # YouTube Data API v3 (YouTube Shorts OAuth 2.0 & Resumable Upload)
+    YOUTUBE_CLIENT_ID: str = ""
+    YOUTUBE_CLIENT_SECRET: str = ""
+    YOUTUBE_REDIRECT_URI: str = "http://localhost:8000/youtube/oauth/callback"
+    YOUTUBE_DEFAULT_PRIVACY: str = "private"   # public | unlisted | private
+    YOUTUBE_DEFAULT_CATEGORY_ID: str = "22"    # 22 = People & Blogs, 20 = Gaming
+    YOUTUBE_MAX_SHORT_SECONDS: float = 180.0   # Batas resmi YouTube Shorts (3 menit)
+
     @field_validator("IG_FIT_MODE", mode="after")
     @classmethod
     def validate_ig_fit_mode(cls, v: str) -> str:

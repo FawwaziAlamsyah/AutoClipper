@@ -187,6 +187,7 @@ class AIDiscoveryService:
                 curation_result=curation_result,
                 segments=segments,
                 scene_cuts=scene_cuts,
+                audio_spikes=audio_spikes,
             )
 
             self.job_service.complete_job(job.id)
@@ -233,6 +234,7 @@ class AIDiscoveryService:
         curation_result: dict[str, Any],
         segments: list[Any],
         scene_cuts: list[float],
+        audio_spikes: list[dict[str, Any]] | None = None,
     ) -> list[CandidateModel]:
         """Validasi hasil kurasi AI, snap boundaries ke batas kalimat/scene, dan simpan."""
         raw_candidates = curation_result.get("candidates", [])
@@ -284,6 +286,32 @@ class AIDiscoveryService:
             if nearby_cuts_before:
                 snapped_start = max(0.0, nearby_cuts_before[-1])
 
+            # Jumpscare / Horror / Gaming Pre-Scare Pullback:
+            # Jika ada lonjakan audio besar (teriakan streamer/jumpscare) dalam 3-25 detik sebelum raw_start,
+            # kemungkinan streamer teriak/kaget visual dulu baru kemudian bicara kata-kata transkrip.
+            # Tarik snapped_start mundur 5-8 detik sebelum spike agar momen kaget/penampakan monster terekam utuh.
+            archetype = str(cand.get("archetype") or "highlight").strip().lower()
+            if audio_spikes:
+                is_gaming_horror = any(k in (getattr(job, "ai_category_text", None) or "").lower() for k in ("horror", "horor", "game", "gaming"))
+                is_reaction_archetype = archetype in ("clutch_action", "funny_reaction", "highlight")
+                if is_gaming_horror or is_reaction_archetype:
+                    nearby_spikes = [
+                        sp for sp in audio_spikes
+                        if (raw_start - 25.0) <= sp.get("time", 0.0) <= (raw_start - 2.5) and sp.get("spike_db", 0) >= 15.0
+                    ]
+                    if nearby_spikes:
+                        target_spike = max(nearby_spikes, key=lambda s: s.get("spike_db", 0))
+                        pullback_target = max(0.0, target_spike["time"] - 6.0)
+                        if (raw_end - pullback_target) <= 90.0:
+                            snapped_start = min(snapped_start, pullback_target)
+                            logger.info(
+                                "AI Discovery: Menarik mundur start_time dari %.1fs ke %.1fs karena terdeteksi jumpscare di %.1fs (+%.1fdB)",
+                                raw_start, snapped_start, target_spike["time"], target_spike["spike_db"],
+                            )
+                            pullback_cuts = [c for c in scene_cuts if (snapped_start - 2.5) <= c <= snapped_start]
+                            if pullback_cuts:
+                                snapped_start = max(0.0, pullback_cuts[-1])
+
             snapped_end = min(video_dur, raw_end + 0.6)
             # Cek apakah ada scene cut terdekat setelah end (dalam 2.5s)
             nearby_cuts_after = [c for c in scene_cuts if raw_end <= c <= (raw_end + 2.5)]
@@ -295,7 +323,6 @@ class AIDiscoveryService:
                 continue
 
             title = str(cand.get("title") or "Momen Viral Pilihan AI").strip()[:140]
-            archetype = str(cand.get("archetype") or "highlight").strip().lower()
             why_viral = str(cand.get("why_viral") or "").strip()
 
             # Hook moment (cold-open teaser)

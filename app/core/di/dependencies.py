@@ -134,3 +134,13 @@ def get_instagram_post_service(db: Session = Depends(get_db)):
 def get_ai_discovery_service(db: Session = Depends(get_db)):
     from app.services.ai_discovery_service import AIDiscoveryService
     return AIDiscoveryService(db)
+
+
+def get_youtube_auth_service(db: Session = Depends(get_db)):
+    from app.services.youtube_auth_service import YouTubeAuthService
+    return YouTubeAuthService(db)
+
+
+def get_youtube_upload_service(db: Session = Depends(get_db)):
+    from app.services.youtube_upload_service import YouTubeUploadService
+    return YouTubeUploadService(db)

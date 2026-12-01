@@ -337,6 +337,32 @@ def update_hook_caption(
     return JSONResponse({"ok": True, "hook_caption": candidate.hook_caption})
 
 
+@router.patch("/{candidate_id}/window", response_class=JSONResponse)
+def update_candidate_window(
+    candidate_id: int,
+    start_time: float = Form(...),
+    end_time: float = Form(...),
+    service: CandidateService = Depends(get_candidate_service),
+) -> JSONResponse:
+    """Update window waktu start_time dan end_time candidate sebelum generate clip."""
+    if end_time <= start_time:
+        raise NotFoundException("Waktu selesai harus lebih besar dari waktu mulai.")
+    try:
+        candidate = service.get_candidate(candidate_id)
+    except ValueError:
+        raise NotFoundException(f"Candidate {candidate_id} tidak ditemukan")
+
+    candidate.start_time = round(start_time, 2)
+    candidate.end_time = round(end_time, 2)
+    service.db.commit()
+    return JSONResponse({
+        "ok": True,
+        "start_time": candidate.start_time,
+        "end_time": candidate.end_time,
+        "duration": round(candidate.end_time - candidate.start_time, 2),
+    })
+
+
 def _to_detail(c) -> CandidateDetail:
     """Map ORM candidate to response schema."""
     return CandidateDetail(

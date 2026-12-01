@@ -17,6 +17,7 @@ from app.models.category_model import CategoryModel
 from app.models.tiktok_account_model import TikTokAccountModel
 from app.models.oauth_token_model import OAuthTokenModel
 from app.models.instagram_post_model import InstagramPostModel
+from app.models.youtube_post_model import YouTubePostModel
 
 __all__ = [
     "VideoModel",
@@ -36,5 +37,6 @@ __all__ = [
     "TikTokAccountModel",
     "OAuthTokenModel",
     "InstagramPostModel",
+    "YouTubePostModel",
 ]
 

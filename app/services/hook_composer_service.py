@@ -312,6 +312,8 @@ class HookComposerService:
             if norm_layout == "stacked_split":
                 facecam_pos = facecam_position
                 face_center = None
+                face_bbox = None
+                frame_aspect = 16.0 / 9.0
                 if facecam_pos == "auto":
                     try:
                         from app.services.facecam_detector_service import FacecamDetectorService
@@ -320,6 +322,8 @@ class HookComposerService:
                         facecam_pos = detected if detected != "none" else "bottom_right"
                         if detected != "none":
                             face_center = det.get("center")
+                            face_bbox = det.get("face_bbox")
+                            frame_aspect = det.get("frame_aspect", 16.0 / 9.0)
                     except Exception as e:
                         logger.warning("Teaser facecam detection failed, fallback to bottom_right: %s", e)
                         facecam_pos = "bottom_right"
@@ -331,6 +335,8 @@ class HookComposerService:
                     facecam_pos,
                     zoom_scale=face_zoom,
                     face_center=face_center,
+                    face_bbox=face_bbox,
+                    frame_aspect=frame_aspect,
                 )
 
                 fc = (

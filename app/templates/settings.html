@@ -274,6 +274,63 @@
               </div>
             </div>
           </div>
+
+          <!-- Card YouTube Shorts -->
+          <div class="col-md-6">
+            <div class="card p-3 h-100 border border-secondary-subtle" style="background-color: var(--surface-2);">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-youtube fs-4 text-danger"></i>
+                  <div>
+                    <h6 class="mb-0 fw-semibold text-white">YouTube Shorts</h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">YouTube Data API v3 (OAuth 2.0)</small>
+                  </div>
+                </div>
+                {% if youtube_status and youtube_status.connected %}
+                <span class="badge bg-success">✓ Terhubung</span>
+                {% elif youtube_status and youtube_status.status == 'needs_reconnect' %}
+                <span class="badge bg-warning text-dark">⚠ Perlu Reconnect</span>
+                {% elif youtube_status and not youtube_status.configured %}
+                <span class="badge bg-secondary-subtle text-secondary">Belum Dikonfigurasi</span>
+                {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">Belum Terhubung</span>
+                {% endif %}
+              </div>
+
+              <div class="mt-2 text-muted small d-flex flex-column justify-content-between">
+                {% if youtube_status and (youtube_status.connected or youtube_status.status == 'needs_reconnect') %}
+                <div>
+                  <div class="mb-1"><span class="fw-semibold text-light">Channel:</span> <code>{{ youtube_status.channel or '-' }}</code></div>
+                  {% if youtube_status.expires_at %}
+                  <div class="mb-3"><span class="fw-semibold text-light">Token Expired:</span> {{ youtube_status.expires_at }} (auto-refresh)</div>
+                  {% endif %}
+                </div>
+                <div class="d-flex gap-2 pt-2">
+                  <a href="/youtube/oauth/login" class="btn btn-primary btn-sm flex-grow-1">
+                    <i class="bi bi-arrow-repeat me-1"></i>Login Ulang / Reconnect
+                  </a>
+                  <button type="button" class="btn btn-outline-danger btn-sm" onclick="disconnectYouTube()">
+                    Disconnect
+                  </button>
+                </div>
+                {% elif youtube_status and not youtube_status.configured %}
+                <div>
+                  <p class="mb-2">Isi <code>YOUTUBE_CLIENT_ID</code> dan <code>YOUTUBE_CLIENT_SECRET</code> di file <code>.env</code> terlebih dahulu, lalu restart server.</p>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" disabled>
+                  <i class="bi bi-youtube me-1"></i>Kredensial .env Belum Diisi
+                </button>
+                {% else %}
+                <div>
+                  <p class="mb-3">Hubungkan channel YouTube Anda untuk langsung upload klip vertikal (9:16, &le; 3 menit) sebagai YouTube Shorts.</p>
+                </div>
+                <a href="/youtube/oauth/login" class="btn btn-danger btn-sm w-100 py-2 fw-semibold">
+                  <i class="bi bi-youtube me-1"></i>Hubungkan Akun YouTube (OAuth)
+                </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -392,6 +449,20 @@ async function disconnectTikTok() {
       window.location.reload();
     } else {
       alert("Gagal memutuskan koneksi TikTok.");
+    }
+  } catch (e) {
+    alert("Terjadi kesalahan: " + e.message);
+  }
+}
+
+async function disconnectYouTube() {
+  if (!confirm("Yakin ingin memutuskan koneksi akun YouTube?")) return;
+  try {
+    const res = await fetch('/youtube/disconnect', { method: 'POST' });
+    if (res.ok) {
+      window.location.reload();
+    } else {
+      alert("Gagal memutuskan koneksi YouTube.");
     }
   } catch (e) {
     alert("Terjadi kesalahan: " + e.message);

@@ -8,6 +8,7 @@
   <div class="d-flex align-items-center gap-2">
     <div id="tiktok-connect-status"></div>
     <div id="instagram-connect-status"></div>
+    <div id="youtube-connect-status"></div>
   </div>
 </div>
 
@@ -373,6 +374,24 @@ function initUploadPage() {
     } catch (e) {}
   }
   checkInstagramStatus();
+
+  async function checkYouTubeStatus() {
+    const el = document.getElementById('youtube-connect-status');
+    if (!el) return;
+    try {
+      const res = await fetch('/youtube/status');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.connected) {
+        el.innerHTML = `<span class="badge bg-success" title="${esc(data.channel || '')}">✓ YouTube connected</span>`;
+      } else if (data.status === 'needs_reconnect') {
+        el.innerHTML = `<a href="/settings" class="badge bg-warning text-dark text-decoration-none">⚠ YouTube reconnect</a>`;
+      } else if (data.configured) {
+        el.innerHTML = `<a href="/settings" class="badge bg-secondary text-decoration-none">+ Connect YouTube</a>`;
+      }
+    } catch (e) {}
+  }
+  checkYouTubeStatus();
 
   function esc(str) { const d = document.createElement('div'); d.textContent = str == null ? '' : str; return d.innerHTML; }
   function formatDuration(sec) { if (sec == null) return '-'; return `${Math.floor(sec/60)}m ${Math.round(sec%60)}s`; }

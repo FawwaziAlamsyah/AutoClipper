@@ -75,6 +75,8 @@ class AICurator:
             "specializing in TikTok FYP, Instagram Reels, and YouTube Shorts algorithms. "
             "Your objective is to find high-performing, standalone viral clip moments "
             "that maximize viewer retention and engagement (target: >= 1k to 200k+ views). "
+            "CRITICAL: Every clip must have a complete conversational or narrative arc: Hook -> Explanation/Discussion -> Payoff/Conclusion. "
+            "NEVER cut off a clip right after a question or premise without including the answer or resolution. "
             "Always return strictly valid JSON matching the requested schema without markdown commentary."
         )
 
@@ -211,6 +213,14 @@ class AICurator:
         secs = int(duration_seconds % 60)
         dur_str = f"{mins:02d}:{secs:02d}"
 
+        # Target kandidat dinamis berdasarkan durasi video (Penskalaan Otomatis)
+        if duration_seconds < 900:  # < 15 menit
+            target_min, target_max = 3, 5
+        elif duration_seconds < 2700:  # 15 - 45 menit
+            target_min, target_max = 5, 8
+        else:  # > 45 menit (video panjang 1-2 jam)
+            target_min, target_max = 8, 12
+
         brief_block = ""
         brief_status = "Tidak ada (Kurasi Umum Berdasarkan Kategori)"
         if content_brief and content_brief.strip():
@@ -272,7 +282,8 @@ Use these frames to:
 METADATA:
 - Target Category / Style: "{category_name}"
 - Campaign Content Brief: {brief_status}
-- Video Total Duration: {dur_str} ({duration_seconds:.1f}s)
+- Video Total Duration: {dur_str} ({duration_seconds:.1f}s / {duration_seconds/60:.1f} minutes)
+- Recommended Candidates Target for this Duration: {target_min} to {target_max} distinct clips
 - Audio Spikes Timeline (Moments of screaming, sudden laughter, or peak audio energy):
   {spikes_block}
 - Scene Cuts Timeline:
@@ -288,10 +299,25 @@ VIRAL CURATION RUBRIC:
 0. Campaign Brief Compliance: If a Client Campaign Brief is active, strictly prioritize candidates matching its guidelines (e.g., brand promo, talent interactions, required visual setups).
 1. Category Adaptation: Interpret what makes content in "{category_name}" go viral. (e.g. Gaming: clutches, rage, fails, jumpscares; Podcast: bold hot takes, intense debates, shocking stories, relatable life truths; Comedy: crisp setup + punchline with contagious laughs; Sports: hype action, dramatic turns, controversial referee calls).
 2. The 3-Second Hook Rule: The clip must stop the user scrolling in seconds 0-3. NEVER start with boring filler or slow context ("jadi gini...", "nah sebenarnya..."). Start right when the intrigue, emotion, or action starts.
-3. Standalone Completeness: The clip must make complete sense to someone who has never watched the full video.
-4. Emotional / Narrative Payoff: Deliver a satisfying climax, punchline, or insight. Do NOT end abruptly mid-sentence or mid-action.
-5. Natural Duration: Let the moment determine the length (usually 15-60 seconds, can be up to 90s if the narrative is captivating). Do not truncate the peak moment!
-6. Quality Over Quantity: Only return clips with genuine viral potential (confidence >= 7.0/10). Return between 3 and 10 of the strongest clips. If none, return an empty list.
+3. The "Hook + Payoff" Rule (MANDATORY - NO CLIFFHANGER / ACCIDENTAL SCAM CUTOFFS):
+   - A clip must NEVER cut off right after a provocative question, debate prompt, mystery, or problem statement without providing the answer, reasoning, or resolution!
+   - BAD (SCAM CLIFFHANGER): Speaker asks "Apakah parfum dupe itu kriminal?" -> clip ends immediately at 15s. Viewers feel tricked and drop off.
+   - GOOD (COMPLETE STORY): Speaker asks "Apakah parfum dupe itu kriminal?" -> the hosts debate and explain their perspective -> clip ends after the concluding point is made ("Gak kriminal karena pasarnya beda") (~40-75s).
+   - If a clip opens with an intriguing hook or question, you MUST extend `end_seg` to include the full explanation, punchline, debate outcome, or concluding insight!
+   - NEVER end a clip while someone is mid-thought or mid-sentence (e.g. "menurutku selain menguntungkan...", "karena...").
+4. The "Pre-Scare Buildup & Jumpscare" Rule (CRITICAL FOR GAMING & HORROR):
+   - For horror games, jumpscares, intense chases, clutch moments, or shocking deaths:
+   - NEVER start the clip after the scare has already occurred (e.g. only capturing the aftermath dialogue like "apa itu?" or a joke like "pinjam dulu 100").
+   - You MUST cross-reference the Audio Spikes Timeline (screaming / peak audio bursts).
+   - ALWAYS start the clip 5 to 10 seconds BEFORE the scream/jumpscare occurs! This captures the eerie silence / suspense buildup, the terrifying visual monster/ghost appearance, followed by the streamer's raw scream and comedic panic.
+   - If speech only starts after the scare, provide `start_time` directly (5-10s before the audio spike timestamp) or select the earlier segment.
+5. Appropriate Duration per Content Type:
+   - Dialogue / Podcast / Debate / Insight / Story clips: usually require 30 to 75 seconds (can be up to 90s) to deliver both the hook AND the explanation/payoff. Do NOT compress dialogue into 15 seconds if the thought is unresolved!
+   - Purely visual clutches / jumpscares / short reactions: 15 to 35 seconds (include buildup + reaction).
+6. Standalone Completeness: The clip must make complete sense to someone who has never watched the full video.
+7. Target Candidates by Video Duration:
+   - For this video length ({duration_seconds/60:.1f} minutes), return between {target_min} and {target_max} of the strongest, distinct viral candidates distributed across the entire video.
+   - Do NOT stop prematurely after only 3 or 4 clips if there are other great moments in the timeline!
 
 REQUIRED OUTPUT FORMAT:
 Return strictly a valid JSON object with this exact structure:

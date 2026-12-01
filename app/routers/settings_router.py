@@ -74,6 +74,10 @@ def settings_page(request: Request, db: Session = Depends(get_db)):
         "days_left": int(ig_token["days_left"]) if ig_token and ig_token.get("days_left") is not None else None,
     }
 
+    # YouTube status
+    from app.services.youtube_auth_service import YouTubeAuthService
+    youtube_status = YouTubeAuthService(db).get_status()
+
     return templates.TemplateResponse(
         request=request,
         name="settings.html",
@@ -87,6 +91,7 @@ def settings_page(request: Request, db: Session = Depends(get_db)):
             "user_google_account": USER_GOOGLE_ACCOUNT,
             "tiktok_status": tiktok_status,
             "ig_status": ig_status,
+            "youtube_status": youtube_status,
         },
     )
 
